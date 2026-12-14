@@ -1092,6 +1092,9 @@
     showToast(`📦 품목 ${list.length.toLocaleString("ko-KR")}건을 불러왔어요. 이제 자동 매칭됩니다.`);
   }
 
+  // 원본에 정의가 빠져 있던 이스케이프 별칭(미등록 품목 카드가 esc()를 부릅니다)
+  function esc(s) { return xmlEsc(s); }
+
   function cleanSizeStr(s) {
     return String(s || "").replace(/(?<![A-Za-z])(\d+)\.0+(?!\d)/g, "$1");
   }
