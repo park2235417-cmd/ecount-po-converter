@@ -1255,7 +1255,11 @@
         if (!opt || !opt.value) return;
         const bName = opt.dataset.name || "";
         const bSpec = opt.dataset.spec || "";
-        const prefix = postInp.value.trim();
+        let prefix = postInp.value.trim();
+        // 후처리 칸에 기존 품명까지 같이 적혀 있으면 겹쳐 들어가지 않게 잘라 낸다
+        if (bName && prefix.length > bName.length && prefix.slice(prefix.length - bName.length) === bName) {
+          prefix = prefix.slice(0, prefix.length - bName.length).trim();
+        }
         r._regName = prefix ? (bName.includes(prefix) ? bName : `${prefix} ${bName}`) : bName;
         r._regSpec = cleanSizeStr(bSpec || r.spec || "");
         r._regPicked = true;
