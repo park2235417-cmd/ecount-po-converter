@@ -1871,16 +1871,14 @@
     }
   });
   // 거래처명을 적으면 코드를 자동으로 채운다 (직접 적은 코드는 그대로 둔다)
-  let mobileVendorCodeAuto = false;
-  $("vendorCode").addEventListener("input", () => { mobileVendorCodeAuto = false; });
+  let mobileAutoCode = ""; // 마지막으로 자동으로 채운 거래처코드
   $("vendorName").addEventListener("input", () => {
     const name = $("vendorName").value.trim();
     const codeEl = $("vendorCode");
     if (!name) return;
-    if (!(mobileVendorCodeAuto || codeEl.value.trim() === "")) return;
     const r = resolveVendorAny(name);
-    if (r.code) { codeEl.value = r.code; mobileVendorCodeAuto = true; }
-    else { codeEl.value = ""; mobileVendorCodeAuto = false; }
+    if (r.code) { codeEl.value = r.code; mobileAutoCode = r.code; }
+    else if (codeEl.value.trim() && codeEl.value.trim() === mobileAutoCode) { codeEl.value = ""; mobileAutoCode = ""; }
   });
   ["poDate", "poSeq", "poDue", "vendorCode", "vendorName", "manager", "warehouse", "txType", "project", "longText1", "currency"].forEach((id) => {
     $(id).addEventListener("input", saveLocal);
