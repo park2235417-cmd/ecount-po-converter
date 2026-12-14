@@ -1192,6 +1192,12 @@
       const genCode = `PEC${nextNum++}`;
       if (r._regName === undefined) r._regName = r.itemName || "";
       if (r._regSpec === undefined) r._regSpec = r.spec || "";
+      // 기존 부품을 고르기 전에는 행에 적은 이름을 그대로 따라간다(첫 글자에서 멈추지 않게)
+      if (!r._regPicked && r._regNameSrc !== r.itemName) {
+        r._regName = r.itemName || "";
+        r._regSpec = r.spec || "";
+      }
+      r._regNameSrc = r.itemName;
       if (r._regType === undefined) r._regType = "0";
 
       const box = document.createElement("div");
@@ -1250,6 +1256,7 @@
         const prefix = postInp.value.trim();
         r._regName = prefix ? (bName.includes(prefix) ? bName : `${prefix} ${bName}`) : bName;
         r._regSpec = cleanSizeStr(bSpec || r.spec || "");
+        r._regPicked = true;
         r._regType = "3"; // 반제품 default when copying base part for post-processing
         typeSel.value = "3";
         r.itemName = r._regName;
