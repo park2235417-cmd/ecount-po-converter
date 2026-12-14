@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0F172A">
+<meta name="robots" content="noindex, nofollow">
+<title>이카운트 발주서 변환기</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --surface-alt: #F8FAFC;
+    --border: #CBD5E1;
+    --border-soft: #E2E8F0;
+    --text: #0F172A;
+    --text-sub: #475569;
+    --text-muted: #64748B;
+    --brand: #1E3A5F;
+    --brand-accent: #2563EB;
+    --brand-soft: #DBEAFE;
+    --ok: #059669;
+    --ok-soft: #D1FAE5;
+    --warn: #D97706;
+    --warn-soft: #FEF3C7;
+    --danger: #DC2626;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --display: "Do Hyeon", "Pretendard", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-alt: #1E293B;
+      --border: #334155;
+      --border-soft: #1F2937;
+      --text: #F1F5F9;
+      --text-sub: #CBD5E1;
+      --text-muted: #94A3B8;
+      --brand: #3B82F6;
+      --brand-accent: #60A5FA;
+      --brand-soft: #1E3A8A;
+      --ok: #34D399;
+      --ok-soft: #064E3B;
+      --warn: #FBBF24;
+      --warn-soft: #78350F;
+      --danger: #F87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 14px 16px;
+    border-bottom: 3px solid #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .topbar-title {
+    font-family: var(--display);
+    font-size: 20px;
+    letter-spacing: 0.02em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(59, 130, 246, 0.22);
+    color: #93C5FD;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 900px) {
+    .wrap {
+      grid-template-columns: 420px 1fr;
+      align-items: start;
+      padding: 16px;
+      gap: 16px;
+    }
+    .left-col {
+      position: sticky;
+      top: 12px;
+    }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    min-width: 0;
+  }
+  .card + .card { margin-top: 12px; }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .card-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--brand);
+    color: #fff;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .dropzone {
+    border: 1.5px dashed var(--border);
+    background: var(--surface-alt);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    transition: border-color 0.15s;
+  }
+  .dropzone.camera {
+    border-color: var(--brand-accent);
+    background: var(--brand-soft);
+  }
+  .dropzone:hover { border-color: var(--brand-accent); }
+  .dropzone input { display: none; }
+  .dropzone-main {
+    font-weight: 600;
+    color: var(--brand-accent);
+    margin-bottom: 4px;
+  }
+  .dropzone-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .preview-box {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #0F172A;
+    overflow: hidden;
+    display: none;
+  }
+  .preview-box.show { display: block; }
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: #1E293B;
+    color: #E2E8F0;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .preview-bar button {
+    background: #334155;
+    color: #F8FAFC;
+    border: 0;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .preview-viewport {
+    max-height: 360px;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+  .preview-viewport img {
+    max-width: 100%;
+    height: auto;
+    transition: transform 0.2s;
+  }
+  .preview-viewport iframe {
+    width: 100%;
+    height: 340px;
+    border: 0;
+    background: #fff;
+  }
+  textarea.ocr-box {
+    width: 100%;
+    min-height: 82px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-alt);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    resize: vertical;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 520px) {
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-bottom: 3px;
+  }
+  .req::after {
+    content: " *";
+    color: var(--danger);
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-alt);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+  .field input.mono { font-family: var(--mono); }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .chip {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text-sub);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--brand-accent);
+    color: var(--brand-accent);
+  }
+  .item-card {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .item-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .item-no {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--brand-accent);
+  }
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-sm.danger { color: var(--danger); border-color: rgba(220, 38, 38, 0.3); }
+  .btn-sm.accent { color: var(--brand-accent); border-color: rgba(37, 99, 235, 0.35); }
+  .btn-add {
+    width: 100%;
+    padding: 9px;
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--brand-accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .summary-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-family: var(--mono);
+  }
+  .summary-total {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--brand-accent);
+  }
+  .bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    z-index: 40;
+  }
+  .bottom-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: #1E3A5F;
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn-excel {
+    background: #059669;
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0F172A;
+    color: #F8FAFC;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 60;
+    display: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { display: block; }
+  .hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+  .prompt-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--brand-accent);
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="topbar-title">📋 이카운트 발주서 변환기</h1>
+    <span class="topbar-badge">웹자료올리기 24열</span>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="wrap">
+    <div class="left-col">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="step-num">1</span> 명세서 파일 · 텍스트 넣기</div>
+          <button type="button" class="btn-sm" id="btnSample">예시 채우기</button>
+        </div>
+        <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+            <span style="font-size:11px; font-weight:700; color:var(--text-sub);">🔑 Gemini 무료 API 키 (내 PC에만 저장)</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" style="font-size:11px; color:var(--brand-accent); text-decoration:none;">무료 키 발급받기 ↗</a>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input type="password" id="geminiKey" placeholder="AIza... 키를 붙여넣으세요" style="flex:1; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); font-family:var(--mono); font-size:12px;">
+            <button type="button" class="btn-sm accent" id="btnSaveKey">저장</button>
+          </div>
+          <div style="font-size:10.5px; line-height:1.55; color:var(--text-sub); margin-top:6px;">
+            ① 위 <b>무료 키 발급받기</b> 눌러 구글 로그인 → ② <b>API 키 만들기</b> → ③ 나온 <b>AIza…</b> 값을 위 칸에 붙여넣고 <b>저장</b><br>
+            키는 사람마다 각자 발급해 각자 PC에만 저장됩니다. 파일을 넘겨받은 분도 이 한 번만 하면 돼요.
+          </div>
+        </div>
+
+        <div id="itemsPanel" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span style="font-size:11px; font-weight:700; color:var(--text-sub);">📦 품목 기초등록 (자동 매칭용)</span>
+            <span id="itemsStatus" style="font-size:11px; font-weight:700; color:var(--warn);">기기 저장 품목 0건</span>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <label for="itemsFile" class="btn-sm accent" style="flex:1; text-align:center; cursor:pointer; padding:6px 8px; display:block;">품목 파일 불러오기 (ESA009M.csv)</label>
+            <input type="file" id="itemsFile" accept=".csv,text/csv,text/plain" style="display:none;">
+            <button type="button" class="btn-sm" id="btnClearItems">비우기</button>
+          </div>
+          <div id="itemsHint" style="font-size:10.5px; line-height:1.55; color:var(--text-sub); margin-top:6px;">
+            이카운트 <b>품목등록 → 엑셀(CSV) 내려받기</b> 파일을 <b>이 기기에 한 번만</b> 올리면 브라우저에만 저장되고, 이후 명세서 품목을 <b>품목코드로 자동 매칭</b>합니다. UTF-8 / EUC-KR CSV 모두 됩니다. (파일은 서버로 보내지 않습니다)
+          </div>
+        </div>
+        <div class="upload-grid">
+          <label class="dropzone camera">
+            <input type="file" id="cameraInput" accept="image/*" capture="environment">
+            <div class="dropzone-main">📷 바로 사진 찍기</div>
+            <div class="dropzone-sub">폰 카메라로 촬영</div>
+          </label>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="image/*,application/pdf">
+            <div class="dropzone-main">📎 사진 / PDF 선택</div>
+            <div class="dropzone-sub">앨범 · 스캔 PDF · 드래그</div>
+          </label>
+        </div>
+        <button type="button" id="btnRunAi" class="btn-primary" style="width:100%; margin-top:8px; display:none;">✨ AI로 명세서 자동 인식하기</button>
+
+        <div id="previewBox" class="preview-box">
+          <div class="preview-bar">
+            <span id="previewName">미리보기</span>
+            <div>
+              <button type="button" id="btnRotate">↻ 90° 회전</button>
+              <button type="button" id="btnClearFile">닫기</button>
+            </div>
+          </div>
+          <div class="preview-viewport" id="previewViewport"></div>
+        </div>
+
+        <textarea id="ocrText" class="ocr-box" placeholder="복사한 명세서 텍스트(카톡·메일·렌즈 OCR)를 여기에 붙여넣고 아래 '텍스트에서 품목 추출'을 누르세요."></textarea>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" class="btn-sm accent" id="btnParseText" style="flex:1; padding:7px;">텍스트에서 품목 추출</button>
+          <button type="button" class="btn-sm" id="btnClearText">비우기</button>
+        </div>
+        <div class="hint">이카운트: 발주서입력 → 오른쪽 아래 <b>웹자료올리기</b> → 1행 일자 칸에 붙여넣기</div>
+      </section>
+    </div>
+
+    <div class="right-col">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="step-num">2</span> 전표 공통 정보</div>
+          <span style="font-size:11px; color:var(--text-muted);" id="companyLabel"></span>
+        </div>
+
+        <div class="chips" id="vendorChips"></div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label class="req">일자 (YYYYMMDD)</label>
+            <input type="text" id="poDate" class="mono" maxlength="8" placeholder="20261211">
+          </div>
+          <div class="field">
+            <label>순번 (묶음번호)</label>
+            <input type="text" id="poSeq" class="mono" maxlength="4" placeholder="1">
+          </div>
+          <div class="field">
+            <label>납기일자</label>
+            <input type="text" id="poDue" class="mono" maxlength="8" placeholder="20261211">
+          </div>
+          <div class="field">
+            <label class="req">거래처코드</label>
+            <input type="text" id="vendorCode" class="mono" placeholder="비워둬도 됨">
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label>거래처명</label>
+            <input type="text" id="vendorName" placeholder="거래처명">
+          </div>
+          <div class="field">
+            <label>담당자 (선택·직접입력)</label>
+            <div style="display:flex; gap:4px;">
+              <select id="managerPick" style="width:92px; padding:7px 4px;">
+                <option value="">직접입력</option>
+              </select>
+              <input type="text" id="manager" class="mono" value="" placeholder="담당자 코드" style="flex:1; min-width:0;">
+            </div>
+          </div>
+          <div class="field">
+            <label class="req">입고창고</label>
+            <input type="text" id="warehouse" class="mono" value="00003">
+          </div>
+          <div class="field">
+            <label class="req">거래유형</label>
+            <select id="txType">
+              <option value="21">21 · 부가세율 적용</option>
+              <option value="22">22 · 부가세율 미적용</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>프로젝트</label>
+            <input type="text" id="project" class="mono" placeholder="프로젝트 (선택)">
+          </div>
+          <div class="field">
+            <label>장문형식1 (공통·기본값)</label>
+            <input type="text" id="longText1" value="ai입력" placeholder="공통 기타내용 (기본: ai입력)">
+          </div>
+          <div class="field">
+            <label class="req">통화</label>
+            <input type="text" id="currency" value="" placeholder="빈칸 = 내자">
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title"><span class="step-num">3</span> 품목 내역 (<span id="rowCount">1</span>건)</div>
+          <button type="button" class="btn-sm danger" id="btnResetRows">행 초기화</button>
+        </div>
+
+        <div id="itemsContainer"></div>
+        <button type="button" class="btn-add" id="btnAddRow">+ 품목 행 추가</button>
+
+        <div class="summary-bar">
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">공급가 + 부가세</div>
+            <div id="sumSub">0 + 0</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--text-muted);">합계금액</div>
+            <div class="summary-total" id="sumTotal">0원</div>
+          </div>
+        </div>
+
+        <div class="hint">📱 폰에서는 브라우저 메뉴 → <b>홈 화면에 추가</b>로 앱처럼 쓰세요 (PC는 즐겨찾기)</div>
+      </section>
+
+            <section class="card" id="unregCard" style="display:none; border-color:#D97706;">
+        <div class="card-head">
+          <div class="card-title" style="color:#D97706;">⚠️ 미등록 품목 (기초등록 필요: <span id="unregCount">0</span>건)</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <label style="font-size:11px; color:var(--text-muted); display:flex; align-items:center; gap:4px;">시작코드 PEC<input id="unregStartNum" type="number" value="21199" style="width:68px; padding:3px 6px; font-size:12px; font-family:monospace;"></label>
+            <button type="button" class="btn-sm accent" id="btnCopyUnreg">기초등록용 복사</button>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:0; margin-bottom:8px;">소재·부품 기존 코드(예: 5514)를 불러와 <b>후처리 내용 + 기존 품목명/규격</b>으로 새 PEC 코드를 바로 생성할 수 있어요.</div>
+        <div id="unregBuilder" style="display:flex; flex-direction:column; gap:8px; margin-bottom:8px;"></div>
+        <textarea id="unregOutput" class="ocr-box" readonly style="min-height:70px; user-select:text;"></textarea>
+      </section>
+
+      <section class="card" id="tsvCard" style="display:none;">
+        <div class="card-head">
+          <div class="card-title">📋 웹자료올리기 붙여넣기용 (24열)</div>
+          <span style="font-size:11px; color:var(--text-muted);">전체 선택 후 복사 → 이카운트 1행 일자 칸 붙여넣기</span>
+        </div>
+        <textarea id="tsvOutput" class="ocr-box" readonly style="min-height:90px; user-select:text;"></textarea>
+      </section>
+    </div>
+  </main>
+
+  <div class="bottom-dock">
+    <div class="bottom-inner">
+      <button type="button" class="btn-primary" id="btnCopyTsv">📋 웹자료올리기 텍스트</button>
+      <button type="button" class="btn-excel" id="btnDownloadXlsx">📥 엑셀(.xlsx) 다운</button>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const $ = (id) => document.getElementById(id);
+  let rotateDeg = 0;
+  let currentBlobUrl = null;
+  let rows = [];
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}${m}${day}`;
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function num(v) {
+    const n = Number(String(v ?? "").replace(/,/g, "").trim());
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function fmt(n) {
+    return Number(n || 0).toLocaleString("ko-KR");
+  }
+
+  function newEmptyRow() {
+    return {
+      slipSeq: "1",
+      slipDate: "",
+      slipProject: "",
+      slipLongText1: "",
+      itemCode: "",
+      itemName: "",
+      spec: "",
+      qty: 1,
+      unitPrice: 0,
+      supplyAmount: 0,
+      vatAmount: 0,
+      memo: ""
+    };
+  }
+
+  function saveLocal() {
+    try {
+      localStorage.setItem("sdb_po_manager", $("manager").value);
+      localStorage.setItem("sdb_po_warehouse", $("warehouse").value);
+      localStorage.setItem("sdb_po_longtext1", $("longText1").value);
+      localStorage.setItem("sdb_po_header", JSON.stringify({
+        poDate: $("poDate").value,
+        poSeq: $("poSeq").value,
+        poDue: $("poDue").value,
+        vendorCode: $("vendorCode").value,
+        vendorName: $("vendorName").value,
+        txType: $("txType").value,
+        project: $("project").value,
+        currency: $("currency").value
+      }));
+      localStorage.setItem("sdb_po_rows", JSON.stringify(rows));
+    } catch (e) {}
+  }
+
+  function loadLocal() {
+    try {
+      const m = localStorage.getItem("sdb_po_manager");
+      const w = localStorage.getItem("sdb_po_warehouse");
+      const l = localStorage.getItem("sdb_po_longtext1");
+      if (m) {
+        $("manager").value = m;
+        const opt = Array.from($("managerPick").options).find((o) => o.value === m);
+        $("managerPick").value = opt ? m : "";
+      }
+      if (w) $("warehouse").value = w;
+      if (l !== null) $("longText1").value = l;
+
+      const hRaw = localStorage.getItem("sdb_po_header");
+      if (hRaw) {
+        const h = JSON.parse(hRaw);
+        if (h.poDate) $("poDate").value = h.poDate;
+        if (h.poSeq !== undefined) $("poSeq").value = h.poSeq;
+        if (h.poDue) $("poDue").value = h.poDue;
+        if (h.vendorCode !== undefined) $("vendorCode").value = h.vendorCode;
+        if (h.vendorName !== undefined) $("vendorName").value = h.vendorName;
+        if (h.txType) $("txType").value = (h.txType === "부가세율 적용" ? "21" : (h.txType === "부가세율 미적용" ? "22" : h.txType));
+        if (h.project !== undefined) $("project").value = h.project;
+        if (h.currency) $("currency").value = (h.currency === "내자" ? "" : h.currency);
+      }
+
+      const rRaw = localStorage.getItem("sdb_po_rows");
+      if (rRaw) {
+        const parsed = JSON.parse(rRaw);
+        if (Array.isArray(parsed) && parsed.length) rows = parsed;
+      }
+    } catch (e) {}
+
+    if (!$("poDate").value) $("poDate").value = todayStr();
+    if (!$("poDue").value) $("poDue").value = todayStr();
+    if (!rows.length) rows = [newEmptyRow()];
+  }
+
+  function updateSummary() {
+    let sup = 0, vat = 0;
+    rows.forEach((r) => {
+      sup += num(r.supplyAmount);
+      vat += num(r.vatAmount);
+    });
+    $("rowCount").textContent = String(rows.length);
+    $("sumSub").textContent = `${fmt(sup)} + ${fmt(vat)}`;
+    $("sumTotal").textContent = `${fmt(sup + vat)}원`;
+  }
+
+  function renderRows() {
+    const container = $("itemsContainer");
+    container.innerHTML = "";
+    rows.forEach((row, idx) => {
+      const card = document.createElement("div");
+      card.className = "item-card";
+
+      const top = document.createElement("div");
+      top.className = "item-card-top";
+
+      const no = document.createElement("span");
+      no.className = "item-no";
+      no.textContent = `#${idx + 1}`;
+      top.appendChild(no);
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "5px";
+
+      const btnDiv = document.createElement("button");
+      btnDiv.type = "button";
+      btnDiv.className = "btn-sm accent";
+      btnDiv.textContent = "공급가÷수량";
+      btnDiv.addEventListener("click", () => {
+        const q = num(row.qty);
+        const s = num(row.supplyAmount);
+        if (q > 0 && s > 0) {
+          row.unitPrice = Math.round((s / q) * 10) / 10;
+          saveLocal();
+          renderRows();
+  updateUnregBox();
+          showToast(`단가 ${row.unitPrice}원으로 맞췄어요`);
+        }
+      });
+      actions.appendChild(btnDiv);
+
+      if (rows.length > 1) {
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "btn-sm danger";
+        btnDel.textContent = "삭제";
+        btnDel.addEventListener("click", () => {
+          rows.splice(idx, 1);
+          saveLocal();
+          renderRows();
+  updateUnregBox();
+        });
+        actions.appendChild(btnDel);
+      }
+      top.appendChild(actions);
+      card.appendChild(top);
+
+      const grid = document.createElement("div");
+      grid.className = "grid-3";
+
+      const fields = [
+        { key: "slipSeq", label: "전표순번", mono: true, ph: "1" },
+        { key: "slipDate", label: "일자", mono: true, ph: "공통일자" },
+        { key: "slipProject", label: "프로젝트", mono: true, ph: "공통프로젝트" },
+        { key: "itemCode", label: "품목코드 *", mono: true, ph: "미등록 시 빈칸" },
+        { key: "itemName", label: "품목명 *", span: 2, ph: "품목명" },
+        { key: "spec", label: "규격", ph: "규격" },
+        { key: "qty", label: "수량 *", mono: true, num: true },
+        { key: "unitPrice", label: "단가", mono: true, num: true },
+        { key: "supplyAmount", label: "공급가액", mono: true, num: true },
+        { key: "vatAmount", label: "부가세", mono: true, num: true },
+        { key: "memo", label: "적요", ph: "메모/도번" },
+        { key: "slipLongText1", label: "장문형식1 (건별 기타내용)", span: 3, ph: "이 건에 들어갈 기타내용 입력 (비우면 상단 기본값 적용)" },
+      ];
+
+      fields.forEach((f) => {
+        const wrap = document.createElement("div");
+        wrap.className = "field";
+        if (f.span) wrap.style.gridColumn = `span ${f.span}`;
+        const lbl = document.createElement("label");
+        lbl.textContent = f.label;
+        const inp = document.createElement("input");
+        inp.type = "text";
+        if (f.mono) inp.className = "mono";
+        if (f.ph) inp.placeholder = f.ph;
+        inp.value = row[f.key] ?? "";
+
+        inp.addEventListener("input", () => {
+          row[f.key] = f.num ? inp.value : inp.value;
+          if (f.key === "qty" || f.key === "unitPrice") {
+            const q = num(row.qty);
+            const p = num(row.unitPrice);
+            const sup = Math.round(q * p);
+            row.supplyAmount = sup;
+            row.vatAmount = ($("txType").value === "22" || $("txType").value === "부가세율 미적용") ? 0 : Math.round(sup * 0.1);
+            const supInp = grid.querySelector('[data-k="supplyAmount"]');
+            const vatInp = grid.querySelector('[data-k="vatAmount"]');
+            if (supInp) supInp.value = row.supplyAmount;
+            if (vatInp) vatInp.value = row.vatAmount;
+          } else if (f.key === "supplyAmount") {
+            const sup = num(row.supplyAmount);
+            row.vatAmount = ($("txType").value === "22" || $("txType").value === "부가세율 미적용") ? 0 : Math.round(sup * 0.1);
+            const vatInp = grid.querySelector('[data-k="vatAmount"]');
+            if (vatInp) vatInp.value = row.vatAmount;
+          }
+          updateSummary();
+          updateUnregBox();
+          saveLocal();
+        });
+        inp.dataset.k = f.key;
+        wrap.appendChild(lbl);
+        wrap.appendChild(inp);
+        grid.appendChild(wrap);
+      });
+
+      card.appendChild(grid);
+      container.appendChild(card);
+    });
+    updateSummary();
+  }
+
+  function buildPayloadRows() {
+    const d = ($("poDate").value || "").replace(/[^0-9]/g, "");
+    const due = ($("poDue").value || "").replace(/[^0-9]/g, "");
+    return rows.map((r) => ({
+      date: String(r.slipDate || "").replace(/[^0-9]/g, "") || d,
+      seq: String(r.slipSeq || "").trim() || $("poSeq").value.trim(),
+      vendorCode: $("vendorCode").value.trim(),
+      vendorName: $("vendorName").value.trim(),
+      manager: $("manager").value.trim(),
+      warehouse: $("warehouse").value.trim(),
+      txType: $("txType").value,
+      currency: ($("currency").value.trim() === "내자" ? "" : $("currency").value.trim()),
+      exchangeRate: "",
+      dueDate: due,
+      ref: "",
+      poNo: "",
+      project: String(r.slipProject || "").trim() || $("project").value.trim(),
+      longText1: String(r.slipLongText1 || "").trim() || $("longText1").value.trim(),
+      shortText1: "",
+      itemCode: String(r.itemCode || "").trim(),
+      itemName: String(r.itemName || "").trim(),
+      spec: String(r.spec || "").trim(),
+      qty: num(r.qty),
+      unitPrice: num(r.unitPrice),
+      fxAmount: "",
+      supplyAmount: num(r.supplyAmount),
+      vatAmount: num(r.vatAmount),
+      memo: String(r.memo || "").trim(),
+    }));
+  }
+
+  function parseTextToRows(text) {
+    const lines = String(text || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!lines.length) return;
+
+    // 날짜 찾기
+    for (const line of lines) {
+      const mDate = line.match(/(20\d{2})[-./](\d{1,2})[-./](\d{1,2})/);
+      if (mDate) {
+        $("poDate").value = `${mDate[1]}${mDate[2].padStart(2, "0")}${mDate[3].padStart(2, "0")}`;
+        break;
+      }
+    }
+    // 거래처 힌트
+    const hitVendorText = getVendors().find((v) => v.name && text.includes(v.name.replace(/[\(（]주[\)）]|[\(（]유[\)）]/g, "").trim()));
+    if (hitVendorText) {
+      $("vendorCode").value = hitVendorText.code || "";
+      $("vendorName").value = hitVendorText.name || "";
+    }
+
+    const extracted = [];
+    for (const line of lines) {
+      // 숫자 3개 이상(수량, 단가, 금액)이 있는 품목 줄 패턴
+      const nums = line.match(/\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\b/g);
+      if (nums && nums.length >= 3 && !/합계|공급가|부가세|세액|사업자|전화|팩스|계좌/.test(line)) {
+        const last3 = nums.slice(-3).map(num);
+        const qty = last3[0];
+        const unit = last3[1];
+        const sup = last3[2];
+        if (qty > 0 && unit > 0 && sup > 0) {
+          const namePart = line.replace(/\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\b/g, " ").replace(/\s+/g, " ").trim();
+          extracted.push({
+            itemCode: "",
+            itemName: namePart.slice(0, 50),
+            spec: "",
+            qty: qty,
+            unitPrice: unit,
+            supplyAmount: sup,
+            vatAmount: Math.round(sup * 0.1),
+            memo: ""
+          });
+        }
+      }
+    }
+    if (extracted.length) {
+      rows = extracted;
+      saveLocal();
+      renderRows();
+  updateUnregBox();
+      showToast(`${extracted.length}개 품목을 추출했어요!`);
+    } else {
+      showToast("자동 추출할 품목 줄을 못 찾았어요. 미리보기 보며 직접 입력해 주세요.");
+    }
+  }
+
+
+  let SDB_ITEMS = [];
+  // ── 품목 기초등록: 이 기기 브라우저(IndexedDB)에만 저장 ──
+  const ITEMS_DB = "sdb_po_items_db";
+  const ITEMS_STORE = "items";
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(ITEMS_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(ITEMS_STORE)) db.createObjectStore(ITEMS_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbGetItems() {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(ITEMS_STORE, "readonly");
+      const req = tx.objectStore(ITEMS_STORE).get("list");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSetItems(list) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(ITEMS_STORE, "readwrite");
+      tx.objectStore(ITEMS_STORE).put(list, "list");
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function splitCsvLine(line) {
+    const out = [];
+    let cur = "";
+    let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line.charAt(i);
+      if (inQ) {
+        if (ch === '"') {
+          if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else { inQ = false; }
+        } else { cur += ch; }
+      } else if (ch === '"') {
+        inQ = true;
+      } else if (ch === ",") {
+        out.push(cur); cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  // 이카운트 품목등록 엑셀(CSV) → [[코드, 품명, 규격], ...]
+  function parseItemCsv(text) {
+    const clean = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const rawLines = clean.split("\n");
+    let codeCol = 0, nameCol = 1, specCol = 2, headerSeen = false;
+    const out = [];
+    const seen = new Set();
+    for (const rawLine of rawLines) {
+      if (!rawLine.trim()) continue;
+      const cells = splitCsvLine(rawLine).map((c) => c.replace(/\t/g, "").trim());
+      if (!headerSeen) {
+        const iCode = cells.findIndex((c) => c.indexOf("품목코드") >= 0);
+        const iName = cells.findIndex((c) => c.indexOf("품목명") >= 0);
+        if (iCode >= 0 && iName >= 0) {
+          codeCol = iCode;
+          nameCol = iName;
+          const iSpec = cells.findIndex((c) => c.indexOf("규격") >= 0);
+          specCol = iSpec >= 0 ? iSpec : iName + 1;
+          headerSeen = true;
+          continue;
+        }
+      }
+      const code = String(cells[codeCol] || "").trim();
+      if (!/^[A-Za-z]{2,4}\d{3,}/.test(code)) continue;
+      const name = String(cells[nameCol] || "").trim();
+      const spec = String(cells[specCol] || "").trim();
+      if (!name && !spec) continue;
+      if (seen.has(code)) continue;
+      seen.add(code);
+      out.push([code, name, spec]);
+    }
+    return out;
+  }
+
+  // UTF-8 우선, 깨지면 EUC-KR로 다시 읽는다
+  function decodeCsvBuffer(buf) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    } catch (err) {
+      try {
+        return new TextDecoder("euc-kr").decode(buf);
+      } catch (err2) {
+        return new TextDecoder("utf-8").decode(buf);
+      }
+    }
+  }
+
+  function setItemsUi() {
+    const n = SDB_ITEMS.length;
+    const st = $("itemsStatus");
+    if (st) {
+      st.textContent = `기기 저장 품목 ${n.toLocaleString("ko-KR")}건`;
+      st.style.color = n ? "var(--ok)" : "var(--warn)";
+    }
+    const hint = $("itemsHint");
+    if (hint) hint.style.display = n ? "none" : "block";
+  }
+
+  async function loadItemsFromDb() {
+    try {
+      const list = await idbGetItems();
+      if (Array.isArray(list) && list.length) SDB_ITEMS = list;
+    } catch (err) {}
+    setItemsUi();
+  }
+
+  async function importItemsFile(file) {
+    if (!file) return;
+    let text = "";
+    try {
+      text = decodeCsvBuffer(await file.arrayBuffer());
+    } catch (err) {
+      showToast("파일을 읽지 못했어요: " + (err && err.message ? err.message : err));
+      return;
+    }
+    const list = parseItemCsv(text);
+    if (!list.length) {
+      showToast("품목 줄을 찾지 못했어요. 이카운트 품목등록 CSV인지 확인해 주세요.");
+      return;
+    }
+    SDB_ITEMS = list;
+    try {
+      await idbSetItems(list);
+    } catch (err) {
+      showToast("저장은 안 됐지만 이번 사용에는 적용돼요: " + (err && err.message ? err.message : err));
+    }
+    setItemsUi();
+    showToast(`📦 품목 ${list.length.toLocaleString("ko-KR")}건을 불러왔어요. 이제 자동 매칭됩니다.`);
+  }
+
+  function cleanSizeStr(s) {
+    return String(s || "").replace(/(?<![A-Za-z])(\d+)\.0+(?!\d)/g, "$1");
+  }
+  function normStr(s) {
+    return String(s || "").toLowerCase().replace(/[\s\-_()\[\]*×xΦφ∮]/g, "");
+  }
+  function matchItemCode(name, spec, memo) {
+    const nn = normStr(name);
+    const ns = normStr(spec);
+    const nm = normStr(memo);
+    if (!nn && !ns && !nm) return "";
+    // 1. Exact name + spec match
+    for (const [c, n, sp] of SDB_ITEMS) {
+      if (normStr(n) === nn && (!ns || normStr(sp) === ns)) return c;
+    }
+    // 2. Spec exact match when spec is specific (>=4 chars)
+    if (ns.length >= 4) {
+      for (const [c, n, sp] of SDB_ITEMS) {
+        if (normStr(sp) === ns) return c;
+      }
+    }
+    // 2b. Part-number / spec token match inside memo or name (e.g. "4B001 DP 5082" or "1B081DP5514")
+    const rawCombo = String(spec || "") + " " + String(memo || "") + " " + String(name || "");
+    const tokens = (rawCombo.replace(/\s+/g, "").match(/[A-Za-z0-9]{6,}/g) || []).map((t) => normStr(t));
+    for (const tk of tokens) {
+      if (tk.length < 6) continue;
+      for (const [c, n, sp] of SDB_ITEMS) {
+        const dsp = normStr(sp);
+        if (dsp && (dsp === tk || (dsp.length >= 6 && tk.includes(dsp)))) return c;
+      }
+    }
+    // 3. Name + spec substring match
+    if (nn.length >= 3) {
+      for (const [c, n, sp] of SDB_ITEMS) {
+        const dn = normStr(n), dsp = normStr(sp);
+        if ((dn.includes(nn) || nn.includes(dn)) && (!ns || dsp.includes(ns) || ns.includes(dsp))) return c;
+      }
+    }
+    return "";
+  }
+  function searchBaseItems(q) {
+    const nq = normStr(q);
+    if (!nq || nq.length < 2) return [];
+    const out = [];
+    for (const [c, n, sp] of SDB_ITEMS) {
+      if (normStr(sp).includes(nq) || normStr(n).includes(nq) || normStr(c).includes(nq)) {
+        out.push({ code: c, name: n, spec: sp });
+        if (out.length >= 12) break;
+      }
+    }
+    return out;
+  }
+
+  function rebuildUnregTsv() {
+    const unreg = rows.filter((r) => !(r.itemCode || "").trim() && (r.itemName || "").trim());
+    let nextNum = parseInt(($("unregStartNum") && $("unregStartNum").value) || "21199", 10) || 21199;
+    const lines = unreg.map((r) => {
+      const code = `PEC${nextNum++}`;
+      const newName = (r._regName !== undefined ? r._regName : r.itemName) || "";
+      const newSpec = (r._regSpec !== undefined ? r._regSpec : r.spec) || "";
+      const itemType = r._regType || "0";
+      return [
+        code,
+        newName,
+        "1",
+        newSpec,
+        "EA",
+        itemType,
+        "0",
+        "1",
+        "",
+        num(r.unitPrice) || "",
+        "0",
+        "",
+        "0"
+      ].join("\t");
+    });
+    $("unregOutput").value = lines.join("\n");
+  }
+
+  function updateUnregBox() {
+    const unreg = rows.filter((r) => !(r.itemCode || "").trim() && (r.itemName || "").trim());
+    const card = $("unregCard");
+    if (!unreg.length) {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "block";
+    $("unregCount").textContent = String(unreg.length);
+    const builder = $("unregBuilder");
+    builder.innerHTML = "";
+    let nextNum = parseInt(($("unregStartNum") && $("unregStartNum").value) || "21199", 10) || 21199;
+
+    unreg.forEach((r) => {
+      const genCode = `PEC${nextNum++}`;
+      if (r._regName === undefined) r._regName = r.itemName || "";
+      if (r._regSpec === undefined) r._regSpec = r.spec || "";
+      if (r._regType === undefined) r._regType = "0";
+
+      const box = document.createElement("div");
+      box.style.cssText = "border:1px solid #FDE68A; background:#FFFBEB; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;";
+
+      const head = document.createElement("div");
+      head.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;";
+      head.innerHTML = `<span style="font-size:12px; font-weight:700; color:#92400E;">${genCode} · ${esc(r.itemName)} ${r.spec ? '['+esc(r.spec)+']' : ''}</span>`;
+
+      const typeSel = document.createElement("select");
+      typeSel.style.cssText = "font-size:11px; padding:2px 6px; border-radius:6px;";
+      typeSel.innerHTML = `<option value="0">원재료(0)</option><option value="3">반제품(3)</option><option value="1">부재료(1)</option>`;
+      typeSel.value = r._regType;
+      typeSel.addEventListener("change", () => { r._regType = typeSel.value; rebuildUnregTsv(); });
+      head.appendChild(typeSel);
+      box.appendChild(head);
+
+      // Base item search row
+      const searchRow = document.createElement("div");
+      searchRow.style.cssText = "display:flex; gap:6px; align-items:center; flex-wrap:wrap;";
+      const qInit = (r.spec || r.memo || r.itemName || "").replace(/\s+/g, "").match(/[A-Za-z0-9]{4,}/)?.[0] || "";
+      const qInp = document.createElement("input");
+      qInp.type = "text";
+      qInp.placeholder = "기존 부품/소재 검색 (예: 5514, 5082, NOZZLE)";
+      qInp.value = r._baseQuery !== undefined ? r._baseQuery : qInit;
+      qInp.style.cssText = "flex:1; min-width:160px; font-size:12px; padding:4px 8px;";
+
+      const postInp = document.createElement("input");
+      postInp.type = "text";
+      postInp.placeholder = "후처리 내용 (예: 경질 아노다이징)";
+      postInp.value = r._postPrefix !== undefined ? r._postPrefix : (r.itemName || "");
+      postInp.style.cssText = "flex:1; min-width:140px; font-size:12px; padding:4px 8px;";
+
+      const baseSel = document.createElement("select");
+      baseSel.style.cssText = "width:100%; font-size:12px; padding:4px 6px;";
+
+      function refreshBaseOptions() {
+        const hits = searchBaseItems(qInp.value);
+        baseSel.innerHTML = `<option value="">-- 기존 부품/소재 선택 (${hits.length}건 검색됨) --</option>`;
+        hits.forEach((h) => {
+          const opt = document.createElement("option");
+          opt.value = h.code;
+          opt.textContent = `${h.code} · ${h.name}${h.spec ? ' [' + h.spec + ']' : ''}`;
+          opt.dataset.name = h.name;
+          opt.dataset.spec = h.spec;
+          baseSel.appendChild(opt);
+        });
+      }
+      refreshBaseOptions();
+
+      function applyCombined() {
+        const opt = baseSel.selectedOptions[0];
+        if (!opt || !opt.value) return;
+        const bName = opt.dataset.name || "";
+        const bSpec = opt.dataset.spec || "";
+        const prefix = postInp.value.trim();
+        r._regName = prefix ? (bName.includes(prefix) ? bName : `${prefix} ${bName}`) : bName;
+        r._regSpec = cleanSizeStr(bSpec || r.spec || "");
+        r._regType = "3"; // 반제품 default when copying base part for post-processing
+        typeSel.value = "3";
+        r.itemName = r._regName;
+        r.spec = r._regSpec;
+        nameOut.textContent = `→ 생성: ${genCode} | ${r._regName} | 규격: ${r._regSpec || '(없음)'}`;
+        rebuildUnregTsv();
+        updateSummary();
+      }
+
+      qInp.addEventListener("input", () => { r._baseQuery = qInp.value; refreshBaseOptions(); });
+      baseSel.addEventListener("change", applyCombined);
+      postInp.addEventListener("input", () => { r._postPrefix = postInp.value; if (baseSel.value) applyCombined(); });
+
+      const btnApplyRow = document.createElement("button");
+      btnApplyRow.type = "button";
+      btnApplyRow.className = "btn-sm";
+      btnApplyRow.textContent = "발주서 행에 새코드 적용";
+      btnApplyRow.addEventListener("click", () => {
+        r.itemCode = genCode;
+        r.itemName = r._regName || r.itemName;
+        r.spec = r._regSpec || r.spec;
+        saveLocal();
+        renderRows();
+        updateUnregBox();
+        showToast(`${genCode} 코드를 발주서 행에 반영했어요!`);
+      });
+
+      searchRow.appendChild(qInp);
+      searchRow.appendChild(postInp);
+      searchRow.appendChild(btnApplyRow);
+      box.appendChild(searchRow);
+      box.appendChild(baseSel);
+
+      const nameOut = document.createElement("div");
+      nameOut.style.cssText = "font-size:11px; color:#78350F; font-family:monospace;";
+      nameOut.textContent = `→ 생성: ${genCode} | ${r._regName} | 규격: ${r._regSpec || '(없음)'}`;
+      box.appendChild(nameOut);
+
+      builder.appendChild(box);
+    });
+
+    rebuildUnregTsv();
+  }
+
+  let currentFile = null;
+
+  try {
+    const savedKey = localStorage.getItem("sdb_po_gemini_key");
+    if (savedKey) $("geminiKey").value = savedKey;
+  } catch (e) {}
+
+  $("btnSaveKey").addEventListener("click", () => {
+    const k = $("geminiKey").value.trim();
+    try {
+      if (k) localStorage.setItem("sdb_po_gemini_key", k);
+      else localStorage.removeItem("sdb_po_gemini_key");
+      showToast(k ? "Gemini API 키를 이 PC에 저장했어요." : "API 키를 지웠어요.");
+    } catch (e) {}
+  });
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function runGeminiOcr(file) {
+    const apiKey = $("geminiKey").value.trim();
+    if (!apiKey) {
+      showToast("위 칸에 Gemini 무료 API 키를 먼저 입력해 주세요.");
+      return;
+    }
+    if (!file) {
+      showToast("먼저 명세서 사진이나 PDF를 선택해 주세요.");
+      return;
+    }
+    const btn = $("btnRunAi");
+    const prevTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ AI가 명세서 읽는 중...";
+    showToast("AI가 명세서를 읽고 있어요...");
+
+    try {
+      const b64 = await fileToBase64(file);
+      const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+      const prompt = `당신은 한국 제조업 회사의 거래명세서/발주서 판독기입니다.
+첨부된 파일에 페이지가 여러 장이면 각 페이지를 별도의 전표(slips 배열의 각 원소)로 빠짐없이 추출하세요.
+- 공급받는자(자사)가 아니라 공급자(거래처) 상호를 vendorName에 넣으세요.
+- 각 페이지의 발행일자를 date(YYYYMMDD 8자리)로 넣으세요.
+- 각 페이지의 수기 메모/비고에 프로젝트 코드(예: JD26AS, JD26GB, JD26PTA, PLH01 등)가 있으면 project에 코드만 넣으세요. 특히 JD26AS(내용)에서 여는 괄호 "("를 영문 "C"로 잘못 읽지 마세요.
+- 각 페이지에 기타 특이사항/메모/비고가 있으면 longText1에 넣으세요.
+- 명세서 아래나 빈칸에 ①, ② 등 번호로 연결된 수기 메모(예: "① JD26GB BODY ALCOA 4B001 DP 5082", "② NOZZLE RING 10L 1B081DP 5514")가 있으면, 반드시 해당 번호 품목 줄의 spec(도번/규격, 공백 제거 예: "4B001DP5082")과 memo(부품명/수기메모)에 연결해 채우세요.
+- 규격·사이즈(spec)나 품목명(itemName)의 치수 중 정수(예: 30.0*105.0, 25.0Φ)는 소수점 없이(30*105, 25Φ) 적고, 실제 소수점이 있는 값(예: 6.4)만 소수점을 표시하세요.
+- 품목 각 줄의 itemName, spec(규격/도번), qty(숫자), unitPrice(숫자), supplyAmount(숫자), vatAmount(숫자, 없으면 공급가액의 10% 반올림), memo(도번·수기메모)를 추출하세요.`;
+
+      const reqBody = JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: b64 } }
+          ]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              vendorName: { type: "STRING" },
+              slips: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    date: { type: "STRING" },
+                    project: { type: "STRING" },
+                    longText1: { type: "STRING" },
+                    items: {
+                      type: "ARRAY",
+                      items: {
+                        type: "OBJECT",
+                        properties: {
+                          itemName: { type: "STRING" },
+                          spec: { type: "STRING" },
+                          qty: { type: "NUMBER" },
+                          unitPrice: { type: "NUMBER" },
+                          supplyAmount: { type: "NUMBER" },
+                          vatAmount: { type: "NUMBER" },
+                          memo: { type: "STRING" }
+                        },
+                        required: ["itemName", "qty", "unitPrice", "supplyAmount"]
+                      }
+                    }
+                  },
+                  required: ["date", "items"]
+                }
+              }
+            },
+            required: ["vendorName", "slips"]
+          }
+        }
+      });
+      const models = ["gemini-flash-latest", "gemini-3.5-flash-lite"];
+      let res, data;
+      for (const m of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: reqBody });
+        data = await res.json();
+        if (res.ok) break;
+      }
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) ? data.error.message : `오류 (${res.status})`;
+        showToast("Gemini 오류: " + msg);
+        return;
+      }
+      let textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      textOut = textOut.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+      const parsedRaw = JSON.parse(textOut);
+      const parsed = Array.isArray(parsedRaw) ? { slips: [{ items: parsedRaw }] } : (parsedRaw || {});
+
+      $("vendorCode").value = "";
+      if (parsed.vendorName) {
+        $("vendorName").value = parsed.vendorName;
+        const hitVendor = getVendors().find((v) => v.name && (parsed.vendorName.includes(v.name) || v.name.includes(parsed.vendorName)));
+        if (hitVendor && hitVendor.code) $("vendorCode").value = hitVendor.code;
+      } else {
+        $("vendorName").value = "";
+      }
+
+      const slips = Array.isArray(parsed.slips) ? parsed.slips : (Array.isArray(parsed.items) ? [{ date: parsed.date, project: parsed.project, items: parsed.items }] : []);
+      if (slips.length && slips[0].date) {
+        $("poDate").value = String(slips[0].date).replace(/[^0-9]/g, "").slice(0, 8);
+      }
+      if (slips.length && slips[0].project) {
+        const rp0 = String(slips[0].project || "").trim();
+        $("project").value = (rp0 && !/[\s/,]/.test(rp0)) ? rp0 : "";
+      } else {
+        $("project").value = "";
+      }
+
+      const nextRows = [];
+      let matchedCount = 0;
+      let unregCount = 0;
+      slips.forEach((sl, sIdx) => {
+        const sDate = String(sl.date || "").replace(/[^0-9]/g, "").slice(0, 8);
+        const rp = String(sl.project || "").trim();
+        const sProj = (rp && !/[\s/,]/.test(rp)) ? rp : "";
+        const sLongText = String(sl.longText1 || "").trim();
+        const sItems = Array.isArray(sl.items) ? sl.items : [];
+        sItems.forEach((it) => {
+          const sup = num(it.supplyAmount);
+          const vat = it.vatAmount !== undefined && it.vatAmount !== null ? num(it.vatAmount) : Math.round(sup * 0.1);
+          const iName = cleanSizeStr((it.itemName || "").trim());
+          const iSpec = cleanSizeStr((it.spec || "").trim());
+          const code = matchItemCode(iName, iSpec, it.memo || "");
+          if (code) matchedCount++;
+          else unregCount++;
+          nextRows.push({
+            slipSeq: String(sIdx + 1),
+            slipDate: sDate,
+            slipProject: sProj,
+            slipLongText1: sLongText,
+            itemCode: code,
+            itemName: iName,
+            spec: iSpec,
+            qty: num(it.qty) || 1,
+            unitPrice: num(it.unitPrice),
+            supplyAmount: sup,
+            vatAmount: vat,
+            memo: it.memo || ""
+          });
+        });
+      });
+
+      if (nextRows.length) {
+        rows = nextRows;
+        saveLocal();
+        renderRows();
+        updateUnregBox();
+        showToast(`✨ ${slips.length}장(전표 ${slips.length}건) · 총 ${rows.length}개 인식 (매칭 ${matchedCount}, 미등록 ${unregCount})`);
+      } else {
+        $("ocrText").value = textOut || JSON.stringify(data).slice(0, 500);
+        showToast("품목 표를 찾지 못했어요. 왼쪽 아래 응답 내용을 확인해 주세요.");
+      }
+    } catch (err) {
+      showToast("인식 중 오류가 났어요: " + (err && err.message ? err.message : err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevTxt;
+    }
+  }
+
+  $("btnRunAi").addEventListener("click", () => runGeminiOcr(currentFile));
+
+  // File input preview & digital PDF parse
+  async function handleSelectedFile(file) {
+    if (!file) return;
+    currentFile = file;
+    $("btnRunAi").style.display = "block";
+    if ($("geminiKey").value.trim()) {
+      setTimeout(() => runGeminiOcr(file), 150);
+    }
+    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = URL.createObjectURL(file);
+    rotateDeg = 0;
+
+    $("previewName").textContent = file.name;
+    $("previewBox").classList.add("show");
+    const vp = $("previewViewport");
+    vp.innerHTML = "";
+
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      const iframe = document.createElement("iframe");
+      iframe.src = currentBlobUrl;
+      vp.appendChild(iframe);
+      $("btnRotate").style.display = "none";
+
+      if (file.size <= 130000) {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const b64 = String(reader.result || "").split(",")[1] || "";
+            const res = await fetch("api/parse-pdf", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pdfBase64: b64 })
+            });
+            const j = await res.json();
+            if (j.ok && j.hasText) {
+              $("ocrText").value = j.text;
+              parseTextToRows(j.text);
+            } else {
+              showToast("스캔 PDF예요. 화면 보며 입력하거나 텍스트를 붙여넣어 주세요.");
+            }
+          } catch (err) {}
+        };
+        reader.readAsDataURL(file);
+      } else {
+        showToast("PDF 미리보기를 띄웠어요. 스캔본은 보면서 입력하거나 OCR 텍스트를 붙여넣어 주세요.");
+      }
+    } else {
+      const img = document.createElement("img");
+      img.src = currentBlobUrl;
+      vp.appendChild(img);
+      $("btnRotate").style.display = "inline-block";
+    }
+  }
+
+  $("fileInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedFile(file);
+  });
+
+  $("cameraInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedFile(file);
+  });
+
+  const dz = $("dropzone");
+  ["dragenter", "dragover"].forEach((ev) => {
+    dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dz.style.borderColor = "var(--brand-accent)";
+      dz.style.background = "var(--brand-soft)";
+    });
+  });
+  ["dragleave", "drop"].forEach((ev) => {
+    dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dz.style.borderColor = "";
+      dz.style.background = "";
+    });
+  });
+  dz.addEventListener("drop", (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handleSelectedFile(file);
+  });
+
+  $("btnRotate").addEventListener("click", () => {
+    rotateDeg = (rotateDeg + 90) % 360;
+    const img = $("previewViewport").querySelector("img");
+    if (img) img.style.transform = `rotate(${rotateDeg}deg)`;
+  });
+
+  $("btnClearFile").addEventListener("click", () => {
+    $("previewBox").classList.remove("show");
+    $("previewViewport").innerHTML = "";
+    $("fileInput").value = "";
+    $("cameraInput").value = "";
+  });
+
+  $("btnParseText").addEventListener("click", () => {
+    parseTextToRows($("ocrText").value);
+  });
+
+  $("btnClearText").addEventListener("click", () => {
+    $("ocrText").value = "";
+  });
+
+  $("unregStartNum").addEventListener("input", () => { updateUnregBox(); });
+  $("btnCopyUnreg").addEventListener("click", () => {
+    const out = $("unregOutput");
+    out.focus();
+    out.select();
+    showToast("미등록 품목 기초등록용 텍스트를 선택했어요. Ctrl+C로 복사하세요.");
+  });
+
+  $("btnAddRow").addEventListener("click", () => {
+    rows.push(newEmptyRow());
+    saveLocal();
+    renderRows();
+  updateUnregBox();
+  });
+
+  $("btnResetRows").addEventListener("click", () => {
+    rows = [newEmptyRow()];
+    saveLocal();
+    renderRows();
+  updateUnregBox();
+    showToast("품목 행을 초기화했어요.");
+  });
+
+  $("btnSample").addEventListener("click", () => {
+    $("poDate").value = todayStr();
+    $("poDue").value = "";
+    $("vendorCode").value = "";
+    $("vendorName").value = "";
+    $("project").value = "";
+    rows = [{
+      itemCode: "",
+      itemName: "예시 품목",
+      spec: "10*20",
+      qty: 10,
+      unitPrice: 1000,
+      supplyAmount: 10000,
+      vatAmount: 1000,
+      memo: ""
+    }];
+    saveLocal();
+    renderRows();
+  updateUnregBox();
+    showToast("예시 값을 채웠어요. 내 명세서 내용으로 바꿔 쓰세요.");
+  });
+
+  $("managerPick").addEventListener("change", () => {
+    if ($("managerPick").value) {
+      $("manager").value = $("managerPick").value;
+      saveLocal();
+    } else {
+      $("manager").focus();
+    }
+  });
+  ["poDate", "poSeq", "poDue", "vendorCode", "vendorName", "manager", "warehouse", "txType", "project", "longText1", "currency"].forEach((id) => {
+    $(id).addEventListener("input", saveLocal);
+  });
+
+  $("btnCopyTsv").addEventListener("click", () => {
+    const payload = buildPayloadRows();
+    const lines = payload.map((r) => [
+      r.date, r.seq, r.vendorCode, r.vendorName, r.manager, r.warehouse, r.txType, r.currency,
+      r.exchangeRate, r.dueDate, r.ref, r.poNo, r.project, r.longText1, r.shortText1,
+      r.itemCode, r.itemName, r.spec, r.qty, r.unitPrice, r.fxAmount, r.supplyAmount, r.vatAmount, r.memo
+    ].join("\t"));
+    const tsv = lines.join("\n");
+    const card = $("tsvCard");
+    const out = $("tsvOutput");
+    out.value = tsv;
+    card.style.display = "block";
+    out.focus();
+    out.select();
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showToast("아래 칸을 복사(Ctrl+C)해서 이카운트 [웹자료올리기] 1행 일자 칸에 붙여넣으세요.");
+  });
+
+
+  // Pure-JS XLSX generator (uncompressed ZIP + CRC32, zero external libs)
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZip(files) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameB = enc.encode(f.name);
+      const dataB = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+      const crc = crc32(dataB);
+      const lh = new Uint8Array(30 + nameB.length);
+      const dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(8, 0, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, dataB.length, true);
+      dv.setUint32(22, dataB.length, true);
+      dv.setUint16(26, nameB.length, true);
+      lh.set(nameB, 30);
+      parts.push(lh, dataB);
+
+      const ch = new Uint8Array(46 + nameB.length);
+      const cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, dataB.length, true);
+      cdv.setUint32(24, dataB.length, true);
+      cdv.setUint16(28, nameB.length, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nameB, 46);
+      central.push(ch);
+      offset += lh.length + dataB.length;
+    }
+    const cSize = central.reduce((s, a) => s + a.length, 0);
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, files.length, true);
+    edv.setUint16(10, files.length, true);
+    edv.setUint32(12, cSize, true);
+    edv.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, eocd], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+  }
+  function xmlEsc(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function colName(idx) {
+    let s = "";
+    let n = idx + 1;
+    while (n > 0) {
+      const r = (n - 1) % 26;
+      s = String.fromCharCode(65 + r) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+  function buildXlsxBlob(payload) {
+    const headers = [
+      "일자","순번","거래처코드","거래처명","담당자","입고창고","거래유형","통화","환율",
+      "납기일자","참조","발주No.","프로젝트","장문형식1","문자형식1","품목코드","품목명",
+      "규격","수량","단가","외화금액","공급가액","부가세","적요"
+    ];
+    const allRows = [headers];
+    for (const r of payload) {
+      allRows.push([
+        r.date, r.seq, r.vendorCode, r.vendorName, r.manager, r.warehouse, r.txType, r.currency,
+        r.exchangeRate, r.dueDate, r.ref, r.poNo, r.project, r.longText1, r.shortText1,
+        r.itemCode, r.itemName, r.spec, r.qty, r.unitPrice, r.fxAmount, r.supplyAmount, r.vatAmount, r.memo
+      ]);
+    }
+    const numCols = new Set([18, 19, 21, 22]);
+    let rowsXml = "";
+    allRows.forEach((row, rIdx) => {
+      rowsXml += `<row r="${rIdx + 1}">`;
+      row.forEach((val, cIdx) => {
+        const ref = colName(cIdx) + (rIdx + 1);
+        if (rIdx > 0 && numCols.has(cIdx) && val !== "" && Number.isFinite(Number(val))) {
+          rowsXml += `<c r="${ref}"><v>${Number(val)}</v></c>`;
+        } else {
+          rowsXml += `<c r="${ref}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+        }
+      });
+      rowsXml += `</row>`;
+    });
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowsXml}</sheetData></worksheet>`;
+    const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="발주서" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+    const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`;
+    const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+    const ctXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`;
+    return makeZip([
+      { name: "[Content_Types].xml", data: ctXml },
+      { name: "_rels/.rels", data: rootRels },
+      { name: "xl/workbook.xml", data: wbXml },
+      { name: "xl/_rels/workbook.xml.rels", data: wbRels },
+      { name: "xl/worksheets/sheet1.xml", data: sheetXml },
+    ]);
+  }
+
+  $("btnDownloadXlsx").addEventListener("click", () => {
+    const payload = buildPayloadRows();
+    const blob = buildXlsxBlob(payload);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const vName = ($("vendorName").value || "발주서").replace(/[\\/:*?"<>|]/g, "_");
+    a.download = `이카운트_발주서_${$("poDate").value || todayStr()}_${vName}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast("이카운트 발주서 엑셀(.xlsx)을 저장했어요!");
+  });
+
+  // Init
+  loadLocal();
+  const initData = window.initialData || {};
+  if (initData.company) $("companyLabel").textContent = initData.company;
+  const chips = $("vendorChips");
+  function getVendors() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("sdb_po_vendor_list") || "[]");
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch (err) {}
+    return Array.isArray(initData.vendors) ? initData.vendors : [];
+  }
+  function setVendors(list) {
+    try { localStorage.setItem("sdb_po_vendor_list", JSON.stringify(list)); } catch (err) {}
+  }
+  function renderVendors() {
+    chips.innerHTML = "";
+    getVendors().forEach((v) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = v.code ? `${v.code} ${v.name}` : v.name;
+      b.addEventListener("click", () => {
+        $("vendorCode").value = v.code || "";
+        $("vendorName").value = v.name || "";
+        saveLocal();
+      });
+      b.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (!confirm(`'${v.name}' 프리셋을 지울까요?`)) return;
+        setVendors(getVendors().filter((x) => !(x.name === v.name && (x.code || "") === (v.code || ""))));
+        renderVendors();
+      });
+      chips.appendChild(b);
+    });
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "chip";
+    add.textContent = "＋ 현재 거래처 저장";
+    add.addEventListener("click", () => {
+      const name = $("vendorName").value.trim();
+      if (!name) { showToast("거래처명을 먼저 적어 주세요."); return; }
+      const code = $("vendorCode").value.trim();
+      const list = getVendors().filter((x) => !(x.name === name && (x.code || "") === code));
+      list.unshift({ code, name });
+      setVendors(list.slice(0, 12));
+      renderVendors();
+      showToast("거래처 프리셋을 저장했어요.");
+    });
+    chips.appendChild(add);
+  }
+  if ($("itemsFile")) {
+    $("itemsFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      await importItemsFile(f);
+      e.target.value = "";
+    });
+  }
+  if ($("btnClearItems")) {
+    $("btnClearItems").addEventListener("click", async () => {
+      SDB_ITEMS = [];
+      try { await idbSetItems([]); } catch (err) {}
+      setItemsUi();
+      showToast("품목 목록을 비웠어요.");
+    });
+  }
+  renderVendors();
+  loadItemsFromDb();
+
+  renderRows();
+  updateUnregBox();
+})();
+</script>
+</body>
+</html>
