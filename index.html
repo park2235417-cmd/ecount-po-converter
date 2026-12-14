@@ -878,6 +878,22 @@
     updateSummary();
   }
 
+  // 거래처코드의 등록명 (이카운트에 등록된 이름)
+  function vendorMasterName(code) {
+    const q = String(code || "").trim();
+    if (!q) return "";
+    const found = SDB_VENDORS.find((v) => String(v[0]) === q);
+    return found ? String(found[1]) : "";
+  }
+  // 적은 이름과 등록명이 (주)·주식회사·공백만 다르면 등록명으로 맞춘다
+  function vendorOutputName(code, typed) {
+    const master = vendorMasterName(code);
+    const t = String(typed || "").trim();
+    if (!master) return t;
+    if (!t) return master;
+    return vendorNorm(master) === vendorNorm(t) ? master : t;
+  }
+
   // 장문형식1: 공통 기본값은 항상 두고, 건별 내용이 있으면 "기본값 - 내용"으로 붙인다.
   function combineLongText1(base, extra) {
     const b = String(base || "").trim();
@@ -895,7 +911,10 @@
       date: String(r.slipDate || "").replace(/[^0-9]/g, "") || d,
       seq: String(r.slipSeq || "").trim() || $("poSeq").value.trim(),
       vendorCode: String(r.slipVendorCode || "").trim() || $("vendorCode").value.trim(),
-      vendorName: String(r.slipVendorName || "").trim() || $("vendorName").value.trim(),
+      vendorName: vendorOutputName(
+        String(r.slipVendorCode || "").trim() || $("vendorCode").value.trim(),
+        String(r.slipVendorName || "").trim() || $("vendorName").value.trim()
+      ),
       manager: $("manager").value.trim(),
       warehouse: $("warehouse").value.trim(),
       txType: $("txType").value,
