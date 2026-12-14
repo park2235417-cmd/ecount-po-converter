@@ -664,6 +664,8 @@
       slipSeq: "1",
       slipDate: "",
       slipProject: "",
+      slipVendorCode: "",
+      slipVendorName: "",
       slipLongText1: "",
       itemCode: "",
       itemName: "",
@@ -803,6 +805,8 @@
         { key: "slipSeq", label: "전표순번", mono: true, ph: "1" },
         { key: "slipDate", label: "일자", mono: true, ph: "공통일자" },
         { key: "slipProject", label: "프로젝트", mono: true, ph: "공통프로젝트" },
+        { key: "slipVendorCode", label: "거래처코드", mono: true, ph: "공통거래처" },
+        { key: "slipVendorName", label: "거래처명", span: 2, ph: "공통거래처" },
         { key: "itemCode", label: "품목코드 *", mono: true, ph: "미등록 시 빈칸" },
         { key: "itemName", label: "품목명 *", span: 2, ph: "품목명" },
         { key: "spec", label: "규격", ph: "규격" },
@@ -866,8 +870,8 @@
     return rows.map((r) => ({
       date: String(r.slipDate || "").replace(/[^0-9]/g, "") || d,
       seq: String(r.slipSeq || "").trim() || $("poSeq").value.trim(),
-      vendorCode: $("vendorCode").value.trim(),
-      vendorName: $("vendorName").value.trim(),
+      vendorCode: String(r.slipVendorCode || "").trim() || $("vendorCode").value.trim(),
+      vendorName: String(r.slipVendorName || "").trim() || $("vendorName").value.trim(),
       manager: $("manager").value.trim(),
       warehouse: $("warehouse").value.trim(),
       txType: $("txType").value,
@@ -1357,6 +1361,7 @@
       const prompt = `당신은 한국 제조업 회사의 거래명세서/발주서 판독기입니다.
 첨부된 파일에 페이지가 여러 장이면 각 페이지를 별도의 전표(slips 배열의 각 원소)로 빠짐없이 추출하세요.
 - 공급받는자(자사)가 아니라 공급자(거래처) 상호를 vendorName에 넣으세요.
+- 한 파일 안에 다른 업체가 섞여 있을 수 있으므로, 각 페이지(slip)마다 그 페이지의 공급자 상호를 해당 slip의 vendorName에도 반드시 넣으세요.
 - 각 페이지의 발행일자를 date(YYYYMMDD 8자리)로 넣으세요.
 - 각 페이지의 수기 메모/비고에 프로젝트 코드(예: JD26AS, JD26GB, JD26PTA, PLH01 등)가 있으면 project에 코드만 넣으세요. 특히 JD26AS(내용)에서 여는 괄호 "("를 영문 "C"로 잘못 읽지 마세요.
 - 각 페이지에 기타 특이사항/메모/비고가 있으면 longText1에 넣으세요.
@@ -1383,6 +1388,7 @@
                 items: {
                   type: "OBJECT",
                   properties: {
+                    vendorName: { type: "STRING" },
                     date: { type: "STRING" },
                     project: { type: "STRING" },
                     longText1: { type: "STRING" },
@@ -1457,6 +1463,12 @@
         const rp = String(sl.project || "").trim();
         const sProj = (rp && !/[\s/,]/.test(rp)) ? rp : "";
         const sLongText = String(sl.longText1 || "").trim();
+        const sVendorName = String(sl.vendorName || parsed.vendorName || "").trim();
+        let sVendorCode = "";
+        if (sVendorName) {
+          const hitV = getVendors().find((v) => v.name && (sVendorName.includes(v.name) || v.name.includes(sVendorName)));
+          if (hitV && hitV.code) sVendorCode = hitV.code;
+        }
         const sItems = Array.isArray(sl.items) ? sl.items : [];
         sItems.forEach((it) => {
           const sup = num(it.supplyAmount);
@@ -1470,6 +1482,8 @@
             slipSeq: String(sIdx + 1),
             slipDate: sDate,
             slipProject: sProj,
+            slipVendorCode: sVendorCode,
+            slipVendorName: sVendorName,
             slipLongText1: sLongText,
             itemCode: code,
             itemName: iName,
