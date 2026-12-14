@@ -427,6 +427,9 @@
     text-decoration: none;
   }
 </style>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="theme-color" content="#16a34a">
 </head>
 <body>
   <header class="topbar">
@@ -1889,5 +1892,6 @@
   updateUnregBox();
 })();
 </script>
+<script>if("serviceWorker"in navigator){navigator.serviceWorker.register("./sw.js").catch(()=>{});}</script>
 </body>
 </html>
