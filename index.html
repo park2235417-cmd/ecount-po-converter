@@ -1066,6 +1066,7 @@
       if (Array.isArray(list) && list.length) SDB_ITEMS = list;
     } catch (err) {}
     setItemsUi();
+    try { updateUnregBox(); } catch (err) {}
   }
 
   async function importItemsFile(file) {
@@ -1089,6 +1090,7 @@
       showToast("저장은 안 됐지만 이번 사용에는 적용돼요: " + (err && err.message ? err.message : err));
     }
     setItemsUi();
+    try { updateUnregBox(); } catch (err) {}
     showToast(`📦 품목 ${list.length.toLocaleString("ko-KR")}건을 불러왔어요. 이제 자동 매칭됩니다.`);
   }
 
