@@ -475,6 +475,20 @@
             이카운트 <b>품목등록 → 엑셀(CSV) 내려받기</b> 파일을 <b>이 기기에 한 번만</b> 올리면 브라우저에만 저장되고, 이후 명세서 품목을 <b>품목코드로 자동 매칭</b>합니다. UTF-8 / EUC-KR CSV 모두 됩니다. (파일은 서버로 보내지 않습니다)
           </div>
         </div>
+        <div id="vendorsPanel" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span style="font-size:11px; font-weight:700; color:var(--text-sub);">&#127970; 거래처 기초등록 (자동 매칭용)</span>
+            <span id="vendorsStatus" style="font-size:11px; font-weight:700; color:var(--warn);">기기 저장 거래처 0건</span>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <label for="vendorsFile" class="btn-sm accent" style="flex:1; text-align:center; cursor:pointer; padding:6px 8px; display:block;">&#127970; 거래처 불러오기 (CSV)</label>
+            <input type="file" id="vendorsFile" accept=".csv,text/csv,text/plain" style="display:none;">
+            <button type="button" class="btn-sm" id="btnClearVendors">비우기</button>
+          </div>
+          <div id="vendorsHint" style="font-size:10.5px; line-height:1.55; color:var(--text-sub); margin-top:6px;">
+            이카운트 <b>거래처등록 → 엑셀(CSV) 내려받기</b> 파일을 <b>이 기기에 한 번만</b> 올리면 브라우저에만 저장되고, 명세서의 공급자 상호를 <b>거래처코드로 자동 매칭</b>합니다((주)·주식회사·공백 무시). UTF-8 / EUC-KR CSV 모두 됩니다. (파일은 서버로 보내지 않습니다)
+          </div>
+        </div>
         <div class="upload-grid">
           <label class="dropzone camera">
             <input type="file" id="cameraInput" accept="image/*" capture="environment">
@@ -815,7 +829,7 @@
         { key: "supplyAmount", label: "공급가액", mono: true, num: true },
         { key: "vatAmount", label: "부가세", mono: true, num: true },
         { key: "memo", label: "적요", ph: "메모/도번" },
-        { key: "slipLongText1", label: "장문형식1 (건별 기타내용)", span: 3, ph: "이 건에 들어갈 기타내용 입력 (비우면 상단 기본값 적용)" },
+        { key: "slipLongText1", label: "건별 추가내용 (적으면 '기본값 - 내용'으로 붙음)", span: 3, ph: "예: 이지성부장 → 장문형식1은 \"ai입력 - 이지성부장\" (비우면 기본값 그대로)" },
       ];
 
       fields.forEach((f) => {
@@ -864,6 +878,16 @@
     updateSummary();
   }
 
+  // 장문형식1: 공통 기본값은 항상 두고, 건별 내용이 있으면 "기본값 - 내용"으로 붙인다.
+  function combineLongText1(base, extra) {
+    const b = String(base || "").trim();
+    const e = String(extra || "").trim();
+    if (!e) return b;
+    if (!b) return e;
+    if (e === b || e.indexOf(b) === 0) return e; // 이미 "ai입력 - ..." 형태면 그대로
+    return `${b} - ${e}`;
+  }
+
   function buildPayloadRows() {
     const d = ($("poDate").value || "").replace(/[^0-9]/g, "");
     const due = ($("poDue").value || "").replace(/[^0-9]/g, "");
@@ -881,7 +905,7 @@
       ref: "",
       poNo: "",
       project: String(r.slipProject || "").trim() || $("project").value.trim(),
-      longText1: String(r.slipLongText1 || "").trim() || $("longText1").value.trim(),
+      longText1: combineLongText1($("longText1").value, r.slipLongText1),
       shortText1: "",
       itemCode: String(r.itemCode || "").trim(),
       itemName: String(r.itemName || "").trim(),
@@ -951,6 +975,156 @@
 
 
   let SDB_ITEMS = [];
+
+  // ── 거래처 기초등록: 이 기기 브라우저(IndexedDB)에만 저장 (공개 저장소에는 목록을 넣지 않음) ──
+  let SDB_VENDORS = [];
+  const VENDOR_DB = "sdb_po_vendors_db";
+  const VENDOR_STORE = "vendors";
+
+  function vendorIdbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(VENDOR_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(VENDOR_STORE)) db.createObjectStore(VENDOR_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbGetVendors() {
+    const db = await vendorIdbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(VENDOR_STORE, "readonly");
+      const req = tx.objectStore(VENDOR_STORE).get("list");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSetVendors(list) {
+    const db = await vendorIdbOpen();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(VENDOR_STORE, "readwrite");
+      tx.objectStore(VENDOR_STORE).put(list, "list");
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function vendorNorm(s) {
+    return String(s || "")
+      .toLowerCase()
+      .replace(/\(주\)|\(유\)|\(합\)|㈜|（주）|주식회사|유한회사|합자회사|합명회사|사단법인|재단법인/g, "")
+      .replace(/[\s\u00a0()\[\]{}·.,\-_\/\\'"]/g, "");
+  }
+
+  // 이름(또는 코드)으로 거래처코드를 찾는다. 후보가 여럿이면 비워 두고 알려 준다.
+  function resolveVendorCode(name) {
+    const q = String(name || "").trim();
+    if (!q) return { code: "", name: q, count: 0 };
+    if (/^\d{3,6}$/.test(q)) {
+      const c = SDB_VENDORS.find((v) => String(v[0]) === q);
+      if (c) return { code: String(c[0]), name: String(c[1]), count: 1 };
+    }
+    const raw = SDB_VENDORS.filter((v) => String(v[1]).trim().toLowerCase() === q.toLowerCase());
+    if (raw.length === 1) return { code: String(raw[0][0]), name: String(raw[0][1]), count: 1 };
+    const nq = vendorNorm(q);
+    if (!nq) return { code: "", name: q, count: raw.length };
+    const same = SDB_VENDORS.filter((v) => vendorNorm(v[1]) === nq);
+    if (same.length === 1) return { code: String(same[0][0]), name: String(same[0][1]), count: 1 };
+    if (!same.length) {
+      const pool = SDB_VENDORS.filter((v) => vendorNorm(v[1]).indexOf(nq) === 0);
+      if (pool.length === 1) return { code: String(pool[0][0]), name: String(pool[0][1]), count: 1 };
+      return { code: "", name: q, count: pool.length };
+    }
+    return { code: "", name: q, count: same.length };
+  }
+
+  // 이카운트 거래처등록 엑셀(CSV) → [[코드, 거래처명], ...]
+  function parseVendorCsv(text) {
+    const clean = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const rawLines = clean.split("\n");
+    let codeCol = 0, nameCol = 1, headerSeen = false;
+    const out = [];
+    const seen = new Set();
+    for (const rawLine of rawLines) {
+      if (!rawLine.trim()) continue;
+      const cells = splitCsvLine(rawLine).map((c) => c.replace(/\t/g, "").trim());
+      if (!headerSeen) {
+        const iCode = cells.findIndex((c) => c.indexOf("거래처코드") >= 0);
+        const iName = cells.findIndex((c) => c.indexOf("거래처명") >= 0);
+        if (iCode >= 0 && iName >= 0) {
+          codeCol = iCode;
+          nameCol = iName;
+          headerSeen = true;
+          continue;
+        }
+      }
+      const code = String(cells[codeCol] || "").trim();
+      if (!/^\d{3,8}$/.test(code)) continue;
+      const name = String(cells[nameCol] || "").trim();
+      if (!name) continue;
+      if (seen.has(code)) continue;
+      seen.add(code);
+      out.push([code, name]);
+    }
+    return out;
+  }
+
+  function setVendorsUi() {
+    const n = SDB_VENDORS.length;
+    const st = $("vendorsStatus");
+    if (st) {
+      st.textContent = `기기 저장 거래처 ${n.toLocaleString("ko-KR")}건`;
+      st.style.color = n ? "var(--ok)" : "var(--warn)";
+    }
+    const hint = $("vendorsHint");
+    if (hint) hint.style.display = n ? "none" : "block";
+  }
+
+  async function loadVendorsFromDb() {
+    try {
+      const list = await idbGetVendors();
+      if (Array.isArray(list) && list.length) SDB_VENDORS = list;
+    } catch (err) {}
+    setVendorsUi();
+  }
+
+  async function importVendorsFile(file) {
+    if (!file) return;
+    let text = "";
+    try {
+      text = decodeCsvBuffer(await file.arrayBuffer());
+    } catch (err) {
+      showToast("파일을 읽지 못했어요: " + (err && err.message ? err.message : err));
+      return;
+    }
+    const list = parseVendorCsv(text);
+    if (!list.length) {
+      showToast("거래처 줄을 찾지 못했어요. 이카운트 거래처등록 CSV인지 확인해 주세요.");
+      return;
+    }
+    SDB_VENDORS = list;
+    try {
+      await idbSetVendors(list);
+    } catch (err) {
+      showToast("저장은 안 됐지만 이번 사용에는 적용돼요: " + (err && err.message ? err.message : err));
+    }
+    setVendorsUi();
+    showToast(`🏢 거래처 ${list.length.toLocaleString("ko-KR")}곳을 불러왔어요. 이제 자동 매칭됩니다.`);
+  }
+
+  // 거래처 프리셋(localStorage)까지 함께 보는 자동 매칭
+  function resolveVendorAny(name) {
+    const r = resolveVendorCode(name);
+    if (r.code) return r;
+    const hit = getVendors().find((v) => v.name && (name.includes(v.name) || v.name.includes(name)));
+    if (hit && hit.code) return { code: hit.code, name: hit.name, count: 1 };
+    return r;
+  }
+
   // ── 품목 기초등록: 이 기기 브라우저(IndexedDB)에만 저장 ──
   const ITEMS_DB = "sdb_po_items_db";
   const ITEMS_STORE = "items";
@@ -1438,7 +1612,7 @@
       $("vendorCode").value = "";
       if (parsed.vendorName) {
         $("vendorName").value = parsed.vendorName;
-        const hitVendor = getVendors().find((v) => v.name && (parsed.vendorName.includes(v.name) || v.name.includes(parsed.vendorName)));
+        const hitVendor = resolveVendorAny(String(parsed.vendorName).trim());
         if (hitVendor && hitVendor.code) $("vendorCode").value = hitVendor.code;
       } else {
         $("vendorName").value = "";
@@ -1466,7 +1640,7 @@
         const sVendorName = String(sl.vendorName || parsed.vendorName || "").trim();
         let sVendorCode = "";
         if (sVendorName) {
-          const hitV = getVendors().find((v) => v.name && (sVendorName.includes(v.name) || v.name.includes(sVendorName)));
+          const hitV = resolveVendorAny(sVendorName);
           if (hitV && hitV.code) sVendorCode = hitV.code;
         }
         const sItems = Array.isArray(sl.items) ? sl.items : [];
@@ -1677,6 +1851,18 @@
       $("manager").focus();
     }
   });
+  // 거래처명을 적으면 코드를 자동으로 채운다 (직접 적은 코드는 그대로 둔다)
+  let mobileVendorCodeAuto = false;
+  $("vendorCode").addEventListener("input", () => { mobileVendorCodeAuto = false; });
+  $("vendorName").addEventListener("input", () => {
+    const name = $("vendorName").value.trim();
+    const codeEl = $("vendorCode");
+    if (!name) return;
+    if (!(mobileVendorCodeAuto || codeEl.value.trim() === "")) return;
+    const r = resolveVendorAny(name);
+    if (r.code) { codeEl.value = r.code; mobileVendorCodeAuto = true; }
+    else { codeEl.value = ""; mobileVendorCodeAuto = false; }
+  });
   ["poDate", "poSeq", "poDue", "vendorCode", "vendorName", "manager", "warehouse", "txType", "project", "longText1", "currency"].forEach((id) => {
     $(id).addEventListener("input", saveLocal);
   });
@@ -1884,6 +2070,21 @@
     });
     chips.appendChild(add);
   }
+  if ($("vendorsFile")) {
+    $("vendorsFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      await importVendorsFile(f);
+      e.target.value = "";
+    });
+  }
+  if ($("btnClearVendors")) {
+    $("btnClearVendors").addEventListener("click", async () => {
+      SDB_VENDORS = [];
+      try { await idbSetVendors([]); } catch (err) {}
+      setVendorsUi();
+      showToast("거래처 목록을 비웠어요.");
+    });
+  }
   if ($("itemsFile")) {
     $("itemsFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
@@ -1901,6 +2102,7 @@
   }
   renderVendors();
   loadItemsFromDb();
+  loadVendorsFromDb();
 
   renderRows();
   updateUnregBox();
